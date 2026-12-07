@@ -1,0 +1,31 @@
+{% extends "safety/base.html" %}
+
+{% block title %}Create Account — FriendIndeed{% endblock %}
+
+{% block content %}
+<div style="max-width:520px;margin:1.5rem auto;">
+  <div class="card">
+    <h2 class="card-title" style="margin-bottom:0.35rem;">Create Your Safety Account</h2>
+    <p class="muted" style="margin-top:0;">Connect with family and friends so you are protected whenever you open the app.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <div class="muted" style="font-size:0.82rem;margin-top:0.25rem;">{{ field.help_text }}</div>
+          {% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-danger btn-block">Create Safety Account</button>
+    </form>
+
+    <p class="muted" style="margin-top:1rem;text-align:center;">
+      Already registered? <a href="{% url 'safety:login' %}">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

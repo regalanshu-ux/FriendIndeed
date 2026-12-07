@@ -1,0 +1,34 @@
+{% extends "safety/base.html" %}
+
+{% block title %}FriendIndeed — Instant 24-Hour Safety Sharing{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <span class="pill pill-live" style="margin-bottom:0.85rem;">
+    <span class="pulse-dot"></span> Instant Safety Network
+  </span>
+  <h1>Open the app in an emergency. Your live location shares for 24 hours.</h1>
+  <p class="muted" style="font-size:1.05rem;max-width:620px;margin:0 auto 1.5rem;">
+    FriendIndeed connects you with the friends and family you trust most. The moment you are in need and open the app, your real-time GPS location and safety note become visible to your trusted circle for 24 hours — then automatically expire.
+  </p>
+  <div class="inline-actions" style="justify-content:center;">
+    <a class="btn btn-danger btn-lg" href="{% url 'safety:register' %}">Set Up Your Safety Circle</a>
+    <a class="btn btn-secondary btn-lg" href="{% url 'safety:login' %}">Sign In</a>
+  </div>
+</section>
+
+<section class="grid-cards" style="margin-top:1.25rem;">
+  <div class="card">
+    <h3 class="card-title">1. Auto-Share on Open</h3>
+    <p class="muted">When enabled, simply opening FriendIndeed (or tapping your SOS bookmark) immediately starts a 24-hour live GPS broadcast to connected contacts.</p>
+  </div>
+  <div class="card">
+    <h3 class="card-title">2. Connected Friends &amp; Family Only</h3>
+    <p class="muted">Zero public links. Only people you explicitly connect with via friend request or your private invite code can see your location.</p>
+  </div>
+  <div class="card">
+    <h3 class="card-title">3. Automatic 24-Hour Expiry</h3>
+    <p class="muted">Live sharing automatically terminates after 24 hours, or the moment you tap Stop Sharing when you are safe.</p>
+  </div>
+</section>
+{% endblock %}

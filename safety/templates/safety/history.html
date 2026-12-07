@@ -1,0 +1,54 @@
+{% extends "safety/base.html" %}
+
+{% block title %}Sharing History — FriendIndeed{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Your 24-Hour Live Share History</h2>
+      <div class="muted">Private log of your past and current location sharing sessions.</div>
+    </div>
+    <a class="btn btn-secondary btn-sm" href="{% url 'safety:dashboard' %}">Back to Dashboard</a>
+  </div>
+
+  {% if sessions %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Started</th>
+            <th>Expires (24h)</th>
+            <th>Mode</th>
+            <th>Status</th>
+            <th>GPS Fixes</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sessions %}
+            <tr>
+              <td>{{ s.started_at|date:"Y-m-d H:i" }} UTC</td>
+              <td>{{ s.expires_at|date:"Y-m-d H:i" }} UTC</td>
+              <td>{{ s.get_trigger_mode_display }}</td>
+              <td>
+                {% if s.is_currently_active %}
+                  <span class="pill pill-live">Active</span>
+                {% elif s.ended_at %}
+                  <span class="pill pill-safe">Ended {{ s.ended_at|date:"H:i" }}</span>
+                {% else %}
+                  <span class="pill pill-warn">Expired</span>
+                {% endif %}
+              </td>
+              <td>{{ s.point_count }}</td>
+              <td>{{ s.status_message|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No sharing sessions recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

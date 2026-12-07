@@ -1,0 +1,137 @@
+{% extends "safety/base.html" %}
+
+{% block title %}Trusted Circle — FriendIndeed{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div style="display:flex;flex-direction:column;gap:1.15rem;">
+    <section class="card">
+      <h2 class="card-title" style="margin-bottom:0.35rem;">Your Personal Invite Code</h2>
+      <p class="muted" style="margin-top:0;">Share this code or link with family and close friends so they connect with you instantly.</p>
+      <div class="inline-actions" style="margin:0.75rem 0;">
+        <span class="code-box">{{ profile.invite_code }}</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="navigator.clipboard && navigator.clipboard.writeText('{{ invite_url|escapejs }}'); this.textContent='Link Copied!';">Copy Invite Link</button>
+      </div>
+      <div class="muted" style="font-size:0.85rem;word-break:break-all;">{{ invite_url }}</div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title" style="margin-bottom:0.65rem;">Connect via Invite Code</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="connect_code">
+        {% for field in invite_form %}
+          <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-success btn-block">Connect Instantly</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title" style="margin-bottom:0.65rem;">Send Request by Username or Email</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="send_request">
+        {% for field in request_form %}
+          <div class="form-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-block">Send Connection Request</button>
+      </form>
+    </section>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:1.15rem;">
+    {% if incoming_requests %}
+      <section class="card card-danger">
+        <h2 class="card-title" style="margin-bottom:0.75rem;">Incoming Requests ({{ incoming_requests|length }})</h2>
+        {% for req in incoming_requests %}
+          <div class="friend-share-item">
+            <div class="card-header" style="margin-bottom:0.45rem;">
+              <div>
+                <strong>{{ req.requester.profile.friendly_name }}</strong>
+                <span class="muted">(@{{ req.requester.username }})</span>
+                <div class="muted">{{ req.relationship_label }}</div>
+              </div>
+              <div class="inline-actions">
+                <form method="post" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="accept">
+                  <input type="hidden" name="connection_id" value="{{ req.id }}">
+                  <button type="submit" class="btn btn-success btn-sm">Accept</button>
+                </form>
+                <form method="post" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="decline">
+                  <input type="hidden" name="connection_id" value="{{ req.id }}">
+                  <button type="submit" class="btn btn-secondary btn-sm">Decline</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Connected Friends &amp; Family ({{ connected_items|length }})</h2>
+      </div>
+      {% if connected_items %}
+        {% for item in connected_items %}
+          <div class="friend-share-item {% if item.is_sharing %}urgent{% endif %}">
+            <div class="card-header" style="margin-bottom:0.25rem;">
+              <div>
+                <strong>{{ item.profile.friendly_name }}</strong>
+                <span class="muted">(@{{ item.user.username }})</span>
+                <div class="muted">
+                  {{ item.connection.relationship_label }}
+                  {% if item.profile.phone_number %} · {{ item.profile.phone_number }}{% endif %}
+                </div>
+              </div>
+              <div class="inline-actions">
+                {% if item.is_sharing %}
+                  <a class="btn btn-danger btn-sm" href="{% url 'safety:dashboard' %}?view_only=1">Sharing Live</a>
+                {% else %}
+                  <span class="pill pill-safe">Connected</span>
+                {% endif %}
+                <form method="post" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove">
+                  <input type="hidden" name="connection_id" value="{{ item.connection.id }}">
+                  <button type="submit" class="btn btn-secondary btn-sm">Remove</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No connected contacts yet. Add family or friends using their username or invite code.</p>
+      {% endif %}
+
+      {% if outgoing_requests %}
+        <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;">
+        <h3 class="card-title" style="font-size:0.98rem;margin-bottom:0.5rem;">Sent Requests (Pending)</h3>
+        {% for req in outgoing_requests %}
+          <div class="inline-actions" style="justify-content:space-between;margin-bottom:0.45rem;">
+            <span><strong>{{ req.recipient.profile.friendly_name }}</strong> (@{{ req.recipient.username }})</span>
+            <form method="post" style="margin:0;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="remove">
+              <input type="hidden" name="connection_id" value="{{ req.id }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

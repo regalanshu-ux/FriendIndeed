@@ -1,0 +1,143 @@
+{% extends "safety/base.html" %}
+{% load static %}
+
+{% block title %}Live Safety Dashboard — FriendIndeed{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<div id="live-alerts-banner" class="alert alert-error" {% if not unread_alerts %}hidden{% endif %} style="margin-bottom:1rem;">
+  <div class="card-header" style="margin-bottom:0.4rem;">
+    <strong>🚨 Emergency Live Location Alert</strong>
+    <button id="btn-ack-alerts" type="button" class="btn btn-secondary btn-sm">Dismiss</button>
+  </div>
+  <ul id="live-alerts-list" style="margin:0;padding-left:1.2rem;">
+    {% for alert in unread_alerts %}
+      <li><strong>{{ alert.sender.profile.friendly_name }}</strong>: {{ alert.message }}</li>
+    {% endfor %}
+  </ul>
+</div>
+
+<div class="grid-2">
+  <!-- Left Column: My 24h Live Share & Friends List -->
+  <div style="display:flex;flex-direction:column;gap:1.15rem;">
+    <section id="my-status-card" class="card {% if active_session %}card-danger{% endif %}">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Your Live Safety Share</h2>
+          <div class="muted">
+            Sharing with <strong>{{ connected_count }}</strong> connected contact{{ connected_count|pluralize }}
+            · Auto-share on open: <strong>{% if profile.auto_share_on_open %}ON{% else %}OFF{% endif %}</strong>
+          </div>
+        </div>
+        <span id="my-status-pill" class="pill {% if active_session %}pill-live{% else %}pill-safe{% endif %}">
+          {% if active_session %}<span class="pulse-dot"></span> LIVE FOR 24H{% else %}STANDBY{% endif %}
+        </span>
+      </div>
+
+      {% if sos_mode %}
+        <div class="alert alert-error" style="margin-bottom:0.75rem;">
+          <strong>SOS Activated:</strong> Your 24-hour live share is running and your connected circle has been alerted.
+        </div>
+      {% elif just_started %}
+        <div class="alert alert-info" style="margin-bottom:0.75rem;">
+          <strong>Auto-Shared on Open:</strong> Your 24-hour live location window started automatically. Tap <em>Stop Sharing</em> if you opened the app just to check on someone.
+        </div>
+      {% endif %}
+
+      <div id="my-countdown" class="countdown-box">
+        {% if active_session %}24:00:00{% else %}Not sharing{% endif %}
+      </div>
+      <div id="gps-status" class="muted" style="margin-bottom:0.35rem;">
+        {% if active_session %}Acquiring GPS signal...{% else %}Standby mode.{% endif %}
+      </div>
+      <div id="my-coords" class="muted" style="margin-bottom:0.9rem;"></div>
+
+      <form id="note-form" class="form-group">
+        <label for="status-note-input">Status / Emergency Note for Connected Friends</label>
+        <div class="inline-actions">
+          <input id="status-note-input" type="text" maxlength="240" placeholder="e.g. Walking home, please stay on call" value="{{ active_session.status_message|default:'' }}" style="flex:1;min-width:180px;">
+          <button type="submit" class="btn btn-secondary btn-sm">Update Note</button>
+        </div>
+      </form>
+
+      <div class="inline-actions">
+        <button id="btn-start-share" type="button" class="btn btn-danger" {% if active_session %}hidden{% endif %}>
+          Start 24h Live Share
+        </button>
+        <button id="btn-extend-share" type="button" class="btn btn-secondary" {% if not active_session %}hidden{% endif %}>
+          Reset to Full 24h
+        </button>
+        <button id="btn-stop-share" type="button" class="btn btn-success" {% if not active_session %}hidden{% endif %}>
+          I'm Safe · Stop Sharing
+        </button>
+        <a class="btn btn-secondary btn-sm" href="{% url 'safety:friends' %}">Manage Circle</a>
+      </div>
+
+      <details style="margin-top:0.95rem;">
+        <summary class="muted" style="cursor:pointer;">Desktop / Manual GPS Test</summary>
+        <div class="inline-actions" style="margin-top:0.6rem;">
+          <input id="manual-lat" type="number" step="any" placeholder="Latitude (e.g. 28.6139)" value="28.6139" style="max-width:165px;">
+          <input id="manual-lng" type="number" step="any" placeholder="Longitude (e.g. 77.2090)" value="77.2090" style="max-width:165px;">
+          <button id="btn-manual-send" type="button" class="btn btn-sm">Send Coordinate</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Connected Friends Sharing Live</h2>
+        <span id="friends-active-count" class="pill pill-warn">0</span>
+      </div>
+      <div id="friends-live-list">
+        <p class="muted">Checking connected friends' live shares...</p>
+      </div>
+      {% if connected_count == 0 %}
+        <div class="alert alert-info" style="margin-top:0.6rem;">
+          You haven't connected any friends or family yet. Share your invite code:
+          <span class="code-box" style="margin-left:0.35rem;font-size:0.95rem;">{{ profile.invite_code }}</span>
+          or visit <a href="{% url 'safety:friends' %}">Trusted Circle</a>.
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Right Column: Live Interactive Map -->
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Live Circle Map</h2>
+        <div class="muted">Blue = You · Red = Connected friend in 24h share</div>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="{% url 'safety:sos' %}">Quick SOS URL</a>
+    </div>
+    <div id="live-map"></div>
+    <p id="map-fallback-note" class="muted" hidden style="margin-top:0.65rem;">
+      Interactive map tiles are unavailable offline; use the coordinates and Google Maps links on the left.
+    </p>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    window.FRIENDINDEED_CONFIG = {
+      csrfToken: "{{ csrf_token }}",
+      autoShareOnOpen: {{ profile.auto_share_on_open|yesno:"true,false" }},
+      initialSession: {{ active_session_json|safe }},
+      urls: {
+        sessionStart: "{% url 'safety:api_session_start' %}",
+        sessionStop: "{% url 'safety:api_session_stop' %}",
+        sessionExtend: "{% url 'safety:api_session_extend' %}",
+        sessionNote: "{% url 'safety:api_session_note' %}",
+        locationUpdate: "{% url 'safety:api_location_update' %}",
+        friendsLive: "{% url 'safety:api_friends_live' %}",
+        alertsAck: "{% url 'safety:api_alerts_ack' %}"
+      }
+    };
+  </script>
+  <script src="{% static 'safety/js/dashboard.js' %}"></script>
+{% endblock %}

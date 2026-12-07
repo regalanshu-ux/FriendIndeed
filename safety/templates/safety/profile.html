@@ -1,0 +1,48 @@
+{% extends "safety/base.html" %}
+
+{% block title %}Safety Profile — FriendIndeed{% endblock %}
+
+{% block content %}
+<div style="max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:1.15rem;">
+  <section class="card">
+    <h2 class="card-title" style="margin-bottom:0.35rem;">Safety Profile &amp; Auto-Share Settings</h2>
+    <p class="muted" style="margin-top:0;">Information here helps your trusted contacts find and assist you during a 24-hour emergency share.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-group">
+          {% if field.field.widget.input_type == 'checkbox' %}
+            <label class="checkbox-row" for="{{ field.id_for_label }}">
+              {{ field }}
+              <span>{{ field.label }}</span>
+            </label>
+          {% else %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          {% endif %}
+          {% if field.help_text %}
+            <div class="muted" style="font-size:0.82rem;margin-top:0.25rem;">{{ field.help_text }}</div>
+          {% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn">Save Profile</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title" style="margin-bottom:0.35rem;">Invite Code Management</h2>
+    <p class="muted" style="margin-top:0;">If an invite code was shared too widely, regenerate it anytime. Existing connections remain intact.</p>
+    <div class="inline-actions" style="margin-bottom:0.75rem;">
+      <span class="code-box">{{ profile.invite_code }}</span>
+      <form method="post" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="regenerate_code">
+        <button type="submit" class="btn btn-secondary btn-sm">Regenerate Code</button>
+      </form>
+    </div>
+    <div class="muted" style="font-size:0.85rem;word-break:break-all;">Invite Link: {{ invite_url }}</div>
+  </section>
+</div>
+{% endblock %}

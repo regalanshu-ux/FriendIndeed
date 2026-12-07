@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FriendIndeed — 24h Emergency Location Sharing{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'safety/css/styles.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="{% if user.is_authenticated %}{% url 'safety:dashboard' %}{% else %}{% url 'safety:landing' %}{% endif %}">
+        <span class="brand-shield">🛡️</span>
+        <span>FriendIndeed</span>
+      </a>
+
+      <nav class="nav-links">
+        {% if user.is_authenticated %}
+          <a class="btn btn-danger btn-sm" href="{% url 'safety:sos' %}">SOS Live (24h)</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'safety:dashboard' %}">Dashboard</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'friends' %}active{% endif %}" href="{% url 'safety:friends' %}">
+            Trusted Circle
+            {% if pending_incoming %}
+              <span class="badge">{{ pending_incoming }}</span>
+            {% endif %}
+          </a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}" href="{% url 'safety:history' %}">History</a>
+          <a class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}" href="{% url 'safety:profile' %}">Profile</a>
+          <form method="post" action="{% url 'safety:logout' %}" style="display:inline;margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{% url 'safety:login' %}">Sign In</a>
+          <a class="btn btn-sm" href="{% url 'safety:register' %}">Create Account</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <div class="flash-stack">
+        {% for message in messages %}
+          <div class="alert alert-{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% else %}info{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
